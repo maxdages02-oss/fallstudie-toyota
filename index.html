@@ -408,7 +408,7 @@ nav,.btn,.say,#merge,.todo,.snav,.dtabs,.cnt{display:none!important}
 <fieldset><legend>Eure Gruppe</legend><div class="pick" id="gn"></div></fieldset>
 <div><label class="l" for="g">Eure Namen</label>
 <input type="text" id="g" data-k="g" placeholder="z. B. Anna, Ben, Can"></div>
-<p class="say">Eure Namen bleiben auf eurem Gerät. Die Antworten gehen über den öffentlichen Dienst ntfy.sh an den Beamer. Schreibt deshalb nichts Persönliches hinein.</p>
+<p class="say">Eure Namen bleiben auf eurem Gerät. Die Antworten gehen über einen Dienst von Google an den Beamer. Schreibt deshalb nichts Persönliches hinein.</p>
 <a class="btn next p" href="#a1">Weiter: 1 Besetzung</a>
 </section>
 
@@ -644,12 +644,15 @@ document.querySelectorAll('[data-k]').forEach(function(e){var k=e.dataset.k;if(t
 if(!S.goal&&o.goal&&isFinite(o.goal.x)&&isFinite(o.goal.y)){S.goal={x:lim(+o.goal.x),y:lim(+o.goal.y)};n++}
 if(!levs().length&&Array.isArray(o.lev)){var a=o.lev.filter(function(v){return /^[0-5]$/.test(v)}).slice(0,2);if(a.length){S.lev=a;n++}}
 save();$('imp').value='';$('impsay').textContent=n?n+' Felder übernommen.':'Nichts Neues gefunden. Eure Felder sind schon ausgefüllt.'}catch(e){$('impsay').textContent='Der Text ist unvollständig. Bitte das ganze kopierte Ergebnis einfügen, auch die letzte Zeile.'}};
-// ---------- Live: Gruppen senden über ntfy.sh, der Beamer hört zu ----------
+// ---------- Live: Gruppen senden über ein eigenes Google-Skript, der Beamer hört zu ----------
 // Gruppen:  index.html          Beamer:  index.html?beamer
 // Probe:    ?raum=probe (und ?beamer&raum=probe) nutzt einen eigenen Kanal.
-var NTFY=(window.NTFY_BASE||'https://ntfy.sh/')+'tnc2027-htw-m4x9'+(RAUM&&'-'+RAUM);
-// Nach 12 Sekunden ohne Antwort abbrechen, damit im schwachen WLAN niemand vor „Sende …“ hängen bleibt
-function post(o){var a=new AbortController(),t=setTimeout(function(){a.abort()},12000);return fetch(NTFY,{method:'POST',body:JSON.stringify(o),signal:a.signal}).then(function(r){clearTimeout(t);if(!r.ok)throw new Error(r.status)})}
+var DB=(window.DB_BASE||'https://script.google.com/macros/s/AKfycbxRDihg208xfDySLjc0tkffZeC1-Z6cBdH9wTYLUlnVcjBSWmIYjkIXarVOpaAQixYS/exec');
+// Jede Gruppe hat je Auftrag genau einen Platz, eine Änderung ersetzt die alte Antwort. {reset:1} leert den Raum.
+// Nach 20 Sekunden ohne Antwort abbrechen, damit im schwachen WLAN niemand vor „Sende …“ hängen bleibt
+function ruf(url,o){var a=new AbortController(),t=setTimeout(function(){a.abort()},20000);o=o||{};o.signal=a.signal;
+return fetch(url,o).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()}).then(function(j){clearTimeout(t);if(!j||j.ok!==1)throw new Error('abgelehnt');return j},function(e){clearTimeout(t);throw e})}
+function post(o){return ruf(DB,{method:'POST',body:JSON.stringify(o.reset?{raum:RAUM||'haupt',reset:1}:{raum:RAUM||'haupt',platz:'g'+o.g+'t'+o.t,d:JSON.stringify(o.d)})})}
 function cut(k,n){return val(k).slice(0,n)}
 function load(n){
 if(n===1)return {m:POS.map(function(_,i){return val('m'+i)}),e:POS.map(function(_,i){return val('e'+i)}),w:cut('why',320)};
@@ -738,11 +741,15 @@ function tick(){var s=end?Math.max(0,Math.round((end-Date.now())/1000)):left,c=$
 $('time').onclick=function(){if(end){left=Math.max(0,Math.round((end-Date.now())/1000));end=0}else if(left)end=Date.now()+left*1000;merk();tick()};$('time').ondblclick=function(){end=0;left=2400;merk();tick()};setInterval(tick,500);tick();
 var wait=0;function later(){clearTimeout(wait);wait=setTimeout(function(){if(Date.now()<busy)return later();show()},120)}
 var rs=0;addEventListener('resize',function(){clearTimeout(rs);rs=setTimeout(function(){if(view)show()},150)});
-// since=4h: Wird der Beamer neu geladen, kommen alle Antworten der laufenden Runde zurück.
-// Nach einem Verbindungsabbruch kommt alles noch einmal, deshalb zählt jede Nachricht nur einmal.
+// Der Beamer fragt alle drei Sekunden den ganzen Raum ab. So sind nach dem Neuladen alle Antworten wieder da.
+// Unverändertes wird übersprungen, damit nichts unnötig neu gezeichnet wird.
 var da={};
-(function connect(){var es=new EventSource(NTFY+'/sse?since=4h');es.onopen=function(){$('net').textContent='● Live verbunden'+(RAUM?' (Raum '+RAUM+')':'')};es.onmessage=function(e){try{var m=JSON.parse(e.data);if(m.event==='message'&&!da[m.id]){da[m.id]=1;take(JSON.parse(m.message));later()}}catch(x){}};
-es.onerror=function(){$('net').textContent='○ Verbindung unterbrochen, versuche es neu …';if(es.readyState===2)setTimeout(connect,4000)}})();
+function rein(k,v){var p=/^g([1-8])t([1-3])$/.exec(k),j=JSON.stringify(v);if(!p||da[k]===j)return 0;
+if(!v){delete da[k];if(G[p[1]])delete G[p[1]][p[2]];return 1}
+da[k]=j;try{take({g:p[1],t:p[2],d:JSON.parse(v.d)})}catch(x){}return 1}
+function raum(v){var n=0,alt=Object.keys(da);if(!Object.keys(v).length){if(alt.length){da={};take({reset:1});n=1}return n}
+alt.forEach(function(k){if(!v[k])n+=rein(k,null)});Object.keys(v).forEach(function(k){n+=rein(k,v[k])});return n}
+(function frag(){ruf(DB+'?raum='+(RAUM||'haupt')+'&x='+Date.now()).then(function(j){$('net').textContent='● Live verbunden'+(RAUM?' (Raum '+RAUM+')':'');if(raum(j.a||{}))later()}).catch(function(){$('net').textContent='○ Verbindung unterbrochen, versuche es neu …'}).then(function(){setTimeout(frag,3000)})})();
 show()}
 
 if(Array.isArray(S.lev))S.lev=S.lev.filter(function(v){return /^[0-5]$/.test(v)}).slice(0,2);
