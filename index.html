@@ -361,6 +361,19 @@ section{padding:22px 16px 24px}.story{margin-left:-16px;margin-right:-16px}
 
 #b #tz{align-self:center;margin:0 .5em 0 .3em;padding:.4em 1em;font-size:.8em;border:1px solid #8a8a8a;background:#fff}#b #tz:disabled{opacity:.35;cursor:default}
 #b .foot button.warn{background:var(--ink);color:#fff;border-color:var(--ink);font-weight:bold}
+.vor{flex:none;margin-top:.6em;padding:.5em .9em .55em;border-radius:.95em;background:#fff;border:.16em solid var(--red);line-height:1.3}
+.vor>b{color:var(--red)}.vor p{margin:.1em 0 0;max-width:none}
+.staff{grid-template-columns:minmax(0,1.5fr) repeat(var(--g,var(--n)),minmax(0,1fr))}.staff:has(.lv){grid-template-columns:minmax(0,1.8fr) repeat(var(--g),minmax(0,1fr)) minmax(0,1.25fr)}
+.lv .f{box-shadow:inset 0 0 0 .16em var(--red)}.staff .lv .f>*:first-child{background:var(--red)}
+#bm .dot.vs{background:#fff;color:var(--red);box-shadow:0 0 0 .16em var(--red);z-index:3}.gb.vs{background:#fff;color:var(--red);box-shadow:inset 0 0 0 .1em var(--red)}
+.ptab{flex:1;min-height:0;margin-top:.6em;padding:.3em 1em;border-radius:.95em;background:rgba(255,255,255,.95);box-shadow:var(--kante);display:flex}
+.ptab table{width:100%;height:100%;border-collapse:collapse;margin:0;font-size:1.05em}.ptab th,.ptab td{text-align:center;padding:.1em .4em;border:0;border-top:1px solid #c4c4c4;background:none;color:var(--ink);vertical-align:middle}
+.ptab thead th{border-top:0}.ptab th small{display:block;font-weight:normal;color:var(--mute);font-size:.75em}.ptab strong{font-size:1.35em}.ptab td b{display:inline-block;min-width:1.8em}
+.ptab button{width:1.7em;height:1.7em;padding:0;border:1px solid #8a8a8a;border-radius:50%;background:#fff;color:var(--ink);line-height:1}.ptab button:disabled{opacity:.3;cursor:default}
+.phin{margin:.5em 0 0;max-width:none;color:var(--mute);font-size:.85em}
+#b .foot{flex-wrap:nowrap;white-space:nowrap}#b .foot span:has(#hand){display:flex;gap:4px;min-width:0;flex:0 1 auto}#b .foot #hand{flex:0 1 240px;min-width:50px}#b .foot .re{margin-left:auto}#b .foot button[aria-pressed=true]{background:var(--ink);color:#fff}
+@media(max-width:900px){#b .foot{flex-wrap:wrap}}
+.vor{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 1em;margin-top:.5em;padding:.35em .8em .4em;line-height:1.25}.vor>b{grid-row:1/9}.vor p{grid-column:2;margin:0}
 @media(max-width:900px){.beamer #b{height:auto;min-height:100vh;overflow:visible}.start,.strat,.dimh{grid-template-columns:1fr}#b header{overflow-x:auto}#b .top,#b .sub{flex-wrap:wrap;height:auto}.cards{--cols:1!important;grid-auto-rows:minmax(12em,auto)}.staff{min-height:28em;overflow-x:auto}#b .mx{height:24em}}
 @media(prefers-reduced-motion:reduce){.neu,.flip .in,.flip .dot,.flip .bar{animation:none!important}}
 @media print{
@@ -380,7 +393,8 @@ nav,.btn,.say,#merge,.todo,.snav,.dtabs,.cnt{display:none!important}
 <div class="foot"><span id="net">Verbinde …</span>
 <span>Gruppen: <button id="gm" aria-label="Eine Gruppe weniger">−</button> <b id="gz"></b> <button id="gp" aria-label="Eine Gruppe mehr">+</button></span>
 <button id="fresh">Neue Runde</button>
-<span><input type="text" id="hand" aria-label="Kopiertes Ergebnis einer Gruppe" placeholder="Notfall: kopiertes Ergebnis"> <button id="handgo">Übernehmen</button></span></div>
+<span><input type="text" id="hand" aria-label="Kopiertes Ergebnis einer Gruppe" placeholder="Notfall: kopiertes Ergebnis"> <button id="handgo">Übernehmen</button></span>
+<span class="re"><button id="ladl">Lösung laden</button><input type="file" id="ldat" accept=".txt,text/plain" hidden> <button id="pkt" hidden>Punkte</button></span></div>
 </div>
 
 
@@ -686,7 +700,7 @@ post({g:+g,t:n,d:d}).then(function(j){runde(j);if(!S.sent)S.sent={};S.sent[n]=g+
 function(){sag(n,(navigator.onLine===false?'Kein Internet. Eure Eingaben sind gespeichert. ':'Das Senden hat nicht geklappt. ')+'Versucht es noch einmal oder nutzt im Schritt „Ergebnis“ den Knopf „Ergebnis kopieren“.',1)}).then(function(){b.disabled=false;save()})}});
 
 function startBeamer(){
-var G={},view=0,sub=[0,0,0,0],open={},N=6,old={},seen={},busy=0,$b=$('bv');
+var G={},view=0,sub=[0,0,0,0,0],open={},N=6,old={},seen={},busy=0,$b=$('bv');
 var SUBS=[['Start'],['Besetzung','Begründungen'],DIM.map(function(d){return d[0]}).concat('Regeln'),['Ziel und Maßnahmen','Kosten']];
 try{N=Math.max(1,Math.min(8,+localStorage.getItem('tnc-n')||6))}catch(e){}
 document.title='Beamer: Toyota North Carolina 2027';
@@ -710,40 +724,73 @@ function badge(g){return '<span class="gb">G'+g+'</span>'}
 function neu(id,v){v=JSON.stringify(v);var n=old[id]!==undefined&&old[id]!==v;old[id]=v;return n?' neu':''}
 function cols(n){return n<4?n:n<5?2:n<7?3:4}
 function offen(t){return t?esc(t):'<span class="off">noch offen</span>'}
+// Eigener Lösungsvorschlag und Punkte. Die Lösung steht nicht in dieser Seite, sondern kommt aus einer Textdatei
+// und bleibt nur in diesem Browser. So kann sie niemand vorab im Quelltext lesen.
+var L=null,vor={},davor=0,BK='tnc-bonus'+(RAUM&&'-'+RAUM),bon={};
+function lies(txt){var F={},key='',bad=[],K=POS.concat(['Begründung','Regel 1','Regel 2','Ziel','Maßnahme 1','Maßnahme 2','Auch passend','Kosten']);
+DIM.forEach(function(d){K.push(d[0]+' Erklärung',d[0])});
+String(txt).slice(0,20000).normalize('NFC').split(/\r?\n/).forEach(function(z){z=z.trim();if(!z||z[0]==='#'){key='';return}
+var k=K.filter(function(n){return z.toLowerCase().indexOf(n.toLowerCase()+':')===0})[0];if(k){key=k;F[k]=z.slice(k.length+1).trim()}else if(key)F[key]+=' '+z;else bad.push(z.slice(0,24))});
+function f(k,n){var v=(F[k]||'').slice(0,n);if(!v)bad.push(k);return v}
+function mass(v,k){var i=LEV.map(function(l){return l.toLowerCase()}).indexOf(v.trim().toLowerCase());if(i<0)bad.push(k);return i}
+var o={p:POS.map(function(p){var a=f(p,200).split(/\s+oder\s+/i).map(function(x){var w=x.trim().split(/[\s,]+/),m=(w[0]||'').toUpperCase(),e=EP.filter(function(y){return y.toLowerCase()===(w[1]||'').toLowerCase()})[0];return w.length===2&&GRP.indexOf(m)>=0&&e?[m,e]:null});if(a.indexOf(null)>=0)bad.push(p);return a}),
+w:f('Begründung',400),s:DIM.map(function(d){var m=/^Szene ([1-4])$/i.exec(f(d[0],20));if(!m)bad.push(d[0]);return m?'Szene '+m[1]:''}),d:DIM.map(function(d){return f(d[0]+' Erklärung',400)}),r:[f('Regel 1',300),f('Regel 2',300)],c:f('Kosten',400)};
+var z=/^(\d{1,3})\s*[,;]\s*(\d{1,3})$/.exec(f('Ziel',20));if(!z||+z[1]>100||+z[2]>100)bad.push('Ziel');else o.z=[+z[1],+z[2]];
+o.l=['Maßnahme 1','Maßnahme 2'].map(function(k){return mass(f(k,120),k)});o.a=(F['Auch passend']||'').split(';').filter(function(x){return x.trim()}).map(function(x){return mass(x,'Auch passend')});
+return {o:o,bad:bad.filter(function(b,i){return bad.indexOf(b)===i})}}
+function setL(txt){var x=lies(txt);if(x.bad.length)return x.bad;L=x.o;return null}
+try{var lt=localStorage.getItem('tnc-loesung');if(lt)setL(lt)}catch(e){}
+try{var bt=JSON.parse(localStorage.getItem(BK));if(bt&&Date.now()-bt.t<144e5)for(var bi=1;bi<9;bi++)bon[bi]=Math.max(0,Math.min(10,Math.round(+bt.b[bi])||0))}catch(e){}
+function merkB(){try{localStorage.setItem(BK,JSON.stringify({b:bon,t:Date.now()}))}catch(e){}}
+// Punkte nur für Auswahlfelder: Besetzung 10, Szenen 8, Ziel und Maßnahmen 6
+function pkt(g,t){if(!has(g,t))return null;var a=G[g][t];
+if(t===1)return L.p.reduce(function(n,v,i){return n+Math.max.apply(0,v.map(function(x){return (a.m[i]===x[0]?1:0)+(a.e[i]===x[1]?1:0)}))},0);
+if(t===2)return L.s.reduce(function(n,s,i){return n+(a.s[i]===s?2:0)},0);
+return (a.z&&quad({x:a.z[0],y:a.z[1]})===quad({x:L.z[0],y:L.z[1]})?2:0)+a.l.filter(function(i,k){return a.l.indexOf(i)===k&&L.l.concat(L.a).indexOf(+i)>=0}).length*2}
+function punkte(){return '<div class="top"><h2>Punkte</h2><button class="btn" id="pzu">Zurück</button></div><div class="ptab"><table><thead><tr><th>Gruppe</th><th>1 Besetzung<small>max. 10</small></th><th>2 Konflikt<small>max. 8</small></th><th>3 Strategie<small>max. 6</small></th><th>Freitexte<small>max. 10</small></th><th>Gesamt</th></tr></thead><tbody>'+all().map(function(g){var p=[1,2,3].map(function(t){return pkt(g,t)}),b=bon[g]||0;return '<tr><td>'+badge(g)+'</td>'+p.map(function(n){return '<td>'+(n===null?'<span class="off">–</span>':n)+'</td>'}).join('')+'<td><button data-b="'+g+'" data-d="-1" aria-label="Gruppe '+g+', ein Punkt weniger"'+(b?'':' disabled')+'>−</button><b>'+b+'</b><button data-b="'+g+'" data-d="1" aria-label="Gruppe '+g+', ein Punkt mehr"'+(b<10?'':' disabled')+'>+</button></td><td><strong>'+(p[0]+p[1]+p[2]+b)+'</strong></td></tr>'}).join('')+'</tbody></table></div><p class="phin">Automatisch zählen nur die Auswahlfelder. Punkte für Freitexte vergebt ihr mit + und −.</p>'}
+function vorL(h){return L&&vor[view]&&open[view]?'<div class="vor"><b>Unser Vorschlag</b>'+h()+'</div>':''}
+function fuss(){$('pkt').hidden=!L;if(!fehlT)$('ladl').textContent=L?'Lösung geladen ✓':'Lösung laden'}
+var fehlT=0;
+$('ladl').onclick=function(){$('ldat').click()};
+$('ldat').onchange=function(){var d=this.files[0],i=this;if(!d)return;d.text().then(function(t){var bad=setL(t);clearTimeout(fehlT);fehlT=0;if(bad){$('ladl').textContent='Bitte prüfen: '+bad.slice(0,2).join(', ')+(bad.length>2?' …':'');fehlT=setTimeout(function(){fehlT=0;fuss()},8000)}else{try{localStorage.setItem('tnc-loesung',t)}catch(e){}show()}}).catch(function(){}).then(function(){i.value=''})};
+$('pkt').onclick=function(){if(view===4)return turn(davor);davor=view;turn(4)};
 // Eine Karte je Gruppe. Verdeckt steht der Inhalt gar nicht erst in der Seite.
 function card(g,t,cls,front){var h=has(g,t),o=open[view];
 if(o&&!h)return '<div class="card leer"><div class="in"><div class="f"><b>G'+g+'</b><span>arbeitet noch</span></div></div></div>';
 return '<div class="card '+cls+(h?'':' no')+neu('k'+t+g+(o?sub[view]:'z'),o?front():h)+'" style="--i:'+(g-1)+'"><div class="in"><div class="f">'+(o?front():'')+'</div><div class="k"><b>'+(cls==='col'?'G':'Gruppe ')+g+'</b><span>'+(h?'hat gesendet':'arbeitet noch')+'</span></div></div></div>'}
 function cards(t,front){return '<div class="cards" style="--cols:'+cols(N)+'">'+all().map(function(g){return card(g,t,'',function(){return front(g)})}).join('')+'</div>'}
 // Marke und Szene stehen in der ersten Textzeile, so bleibt mehr Platz für große Schrift
-function v1(){if(sub[1]===1)return cards(1,function(g){return '<div class="txt"><p>'+badge(g)+' '+offen(G[g][1].w)+'</p></div>'});
-return '<div class="staff" style="--n:'+N+'"><div class="lab"><div>Position</div>'+POS.map(function(p){return '<div>'+p+'</div>'}).join('')+'</div>'+all().map(function(g){return card(g,1,'col',function(){var a=G[g][1];return '<div>G'+g+'</div>'+POS.map(function(_,i){return '<div>'+(a.m[i]?'<span class="pg '+a.m[i]+'">'+a.m[i]+'</span>':'<span class="off">offen</span>')+(a.e[i]?'<small>'+a.e[i]+'</small>':'')+'</div>'}).join('')})}).join('')+'</div>'}
-function v2(){var k=sub[2];if(k===4)return cards(2,function(g){var r=G[g][2].r;return '<div class="txt"><p>'+badge(g)+' <b>1</b> '+offen(r[0])+'</p><p><b>2</b> '+offen(r[1])+'</p></div>'});
-var d=DIM[k];return '<div class="dimh"><b><strong>'+d[0]+'</strong><br>'+d[1]+'</b><div><div class="scale"><i class="us" style="left:'+d[4]+'%">US</i><i class="jp" style="left:'+d[5]+'%">JP</i></div><div class="ends"><span>'+d[2]+'</span><span>'+d[3]+'</span></div></div></div>'+cards(2,function(g){var a=G[g][2],s=a.s[k];return '<div class="txt">'+(s?'<svg class="sz" aria-hidden="true"><use href="#sz'+s.slice(-1)+'"/></svg>':'')+'<p>'+badge(g)+' <b>'+(s||'keine Szene gewählt')+'</b><br>'+offen(a.d[k])+'</p></div>'})}
-function v3(){if(sub[3]===1)return cards(3,function(g){return '<div class="txt"><p>'+badge(g)+' '+offen(G[g][3].c)+'</p></div>'});
-var o=open[3],g=got(3),q=!o?[]:g.filter(function(x){return G[x][3].z}).map(function(x){return {g:x,x:G[x][3].z[0],y:G[x][3].z[1]}}),fix=[{x:HEUTE.x,y:HEUTE.y,w:11}];
+function v1(){if(sub[1]===1)return cards(1,function(g){return '<div class="txt"><p>'+badge(g)+' '+offen(G[g][1].w)+'</p></div>'})+vorL(function(){return '<p>'+esc(L.w)+'</p>'});
+var lv=L&&vor[1]&&open[1];
+return '<div class="staff" style="--n:'+(N+(lv?1.25:0))+';--g:'+N+'"><div class="lab"><div>Position</div>'+POS.map(function(p){return '<div>'+p+'</div>'}).join('')+'</div>'+all().map(function(g){return card(g,1,'col',function(){var a=G[g][1];return '<div>G'+g+'</div>'+POS.map(function(_,i){return '<div>'+(a.m[i]?'<span class="pg '+a.m[i]+'">'+a.m[i]+'</span>':'<span class="off">offen</span>')+(a.e[i]?'<small>'+a.e[i]+'</small>':'')+'</div>'}).join('')})}).join('')+(lv?'<div class="card col lv"><div class="in"><div class="f"><div>Vorschlag</div>'+L.p.map(function(a){var x=a.slice(1).map(function(y){return y[0]}).filter(function(m,i,q){return m!==a[0][0]&&q.indexOf(m)===i});return '<div><span class="pg '+a[0][0]+'">'+a[0][0]+'</span><small>'+a[0][1]+'</small>'+(x.length?'<small>oder '+x.join(', ')+'</small>':'')+'</div>'}).join('')+'</div></div></div>':'')+'</div>'}
+function v2(){var k=sub[2];if(k===4)return cards(2,function(g){var r=G[g][2].r;return '<div class="txt"><p>'+badge(g)+' <b>1</b> '+offen(r[0])+'</p><p><b>2</b> '+offen(r[1])+'</p></div>'})+vorL(function(){return '<p><b>1</b> '+esc(L.r[0])+'</p><p><b>2</b> '+esc(L.r[1])+'</p>'});
+var d=DIM[k];return '<div class="dimh"><b><strong>'+d[0]+'</strong><br>'+d[1]+'</b><div><div class="scale"><i class="us" style="left:'+d[4]+'%">US</i><i class="jp" style="left:'+d[5]+'%">JP</i></div><div class="ends"><span>'+d[2]+'</span><span>'+d[3]+'</span></div></div></div>'+cards(2,function(g){var a=G[g][2],s=a.s[k];return '<div class="txt">'+(s?'<svg class="sz" aria-hidden="true"><use href="#sz'+s.slice(-1)+'"/></svg>':'')+'<p>'+badge(g)+' <b>'+(s||'keine Szene gewählt')+'</b><br>'+offen(a.d[k])+'</p></div>'})+vorL(function(){return '<p><b>'+L.s[k]+'</b> '+esc(L.d[k])+'</p>'})}
+function v3(){if(sub[3]===1)return cards(3,function(g){return '<div class="txt"><p>'+badge(g)+' '+offen(G[g][3].c)+'</p></div>'})+vorL(function(){return '<p>'+esc(L.c)+'</p>'});
+var lv=L&&vor[3]&&open[3];
+var o=open[3],g=got(3),q=!o?[]:g.filter(function(x){return G[x][3].z}).map(function(x){return {g:x,x:G[x][3].z[0],y:G[x][3].z[1]}}),fix=[{x:HEUTE.x,y:HEUTE.y,w:11}];if(lv)fix.push({x:L.z[0],y:L.z[1],w:15});
 // Punkte, die aufeinander liegen, etwas auseinanderschieben
 q.forEach(function(a){for(var k=0,hit=true;hit&&k<60;k++){hit=fix.some(function(b){return Math.abs(a.x-b.x)<(b.w||8.5)&&Math.abs(a.y-b.y)<9});if(hit){var w=k*2.4,r=3+k*.5,z=G[a.g][3].z;a.x=lim(z[0]+r*Math.cos(w));a.y=lim(z[1]+r*Math.sin(w))}}fix.push(a)});
-return '<div class="strat"><div class="mx"><div class="y">Globaler Wissenstransfer →</div><div id="bm" style="--hx:'+HEUTE.x+'%;--hy:'+(100-HEUTE.y)+'%"><div class="quad"></div><div class="c" style="left:2%;top:2%">Abhängig von Japan</div><div class="c" style="right:2%;top:2%">Global stark, lokal geführt</div><div class="c" style="left:2%;bottom:2%">Auf sich allein gestellt</div><div class="c" style="right:2%;bottom:2%">Eigenständig, aber unsicher</div><div class="dot h" style="left:'+HEUTE.x+'%;top:'+(100-HEUTE.y)+'%">Heute</div>'+q.map(function(a){return '<div class="dot" style="--i:'+(a.g-1)+';left:'+a.x+'%;top:'+(100-a.y)+'%">G'+a.g+'</div>'}).join('')+'</div><div class="x">Lokale Führungskompetenz →</div></div>'+
-(!o?cards(3,function(){return ''}):'<div class="mass"><h3>Gewählte Maßnahmen</h3>'+LEV.map(function(l,i){return {l:l,g:g.filter(function(x){return G[x][3].l.indexOf(String(i))>=0})}}).sort(function(a,b){return b.g.length-a.g.length}).map(function(m,i){return '<div class="bar" style="--i:'+i+'">'+m.l+'<div>'+(m.g.map(badge).join('')||'<span class="off">keine Gruppe</span>')+'</div></div>'}).join('')+'</div>')+'</div>'}
+return '<div class="strat"><div class="mx"><div class="y">Globaler Wissenstransfer →</div><div id="bm" style="--hx:'+HEUTE.x+'%;--hy:'+(100-HEUTE.y)+'%"><div class="quad"></div><div class="c" style="left:2%;top:2%">Abhängig von Japan</div><div class="c" style="right:2%;top:2%">Global stark, lokal geführt</div><div class="c" style="left:2%;bottom:2%">Auf sich allein gestellt</div><div class="c" style="right:2%;bottom:2%">Eigenständig, aber unsicher</div><div class="dot h" style="left:'+HEUTE.x+'%;top:'+(100-HEUTE.y)+'%">Heute</div>'+(lv?'<div class="dot vs" style="left:'+L.z[0]+'%;top:'+(100-L.z[1])+'%">Vorschlag</div>':'')+q.map(function(a){return '<div class="dot" style="--i:'+(a.g-1)+';left:'+a.x+'%;top:'+(100-a.y)+'%">G'+a.g+'</div>'}).join('')+'</div><div class="x">Lokale Führungskompetenz →</div></div>'+
+(!o?cards(3,function(){return ''}):'<div class="mass"><h3>Gewählte Maßnahmen</h3>'+LEV.map(function(l,i){return {l:l,g:g.filter(function(x){return G[x][3].l.indexOf(String(i))>=0})}}).sort(function(a,b){return b.g.length-a.g.length}).map(function(m,i){return '<div class="bar" style="--i:'+i+'">'+m.l+'<div>'+(lv&&L.l.indexOf(LEV.indexOf(m.l))>=0?'<span class="gb vs">Vorschlag</span>':'')+(m.g.map(badge).join('')||'<span class="off">keine Gruppe</span>')+'</div></div>'}).join('')+'</div>')+'</div>'}
 // Größte Schrift suchen, bei der alle Antworten ganz zu sehen sind. Alle Karten bekommen dieselbe Größe.
 function fit(){var t=[].slice.call($b.querySelectorAll('.txt'));if(!t.length)return;var em=parseFloat(getComputedStyle(document.body).fontSize),lo=em*.72,hi=em*1.6;
 function ok(px){t.forEach(function(e){e.style.fontSize=px+'px'});return t.every(function(e){return e.scrollHeight<=e.clientHeight+1})}
 if(!ok(hi)){if(!ok(lo))t.forEach(function(e){e.classList.add('lang')});else{for(var i=0;i<8;i++){var m=(lo+hi)/2;if(ok(m))lo=m;else hi=m}ok(lo)}}}
 function tiles(){return '<div class="tiles" style="--cols:'+(N<4?N:N<5?2:3)+'">'+all().map(function(g){var n=[1,2,3].filter(function(t){return has(g,t)}).length,a=n||aktiv.indexOf(g)>=0;return '<div class="tile'+(a?' in':'')+neu('t'+g,n+(a?'a':''))+'"><b>Gruppe '+g+'</b><span>'+(n?n+' von 3 gesendet':a?'ist dabei':'noch nicht dabei')+'</span><div>'+[1,2,3].map(function(t){return '<i class="'+(has(g,t)?'ok':'')+'">'+t+(has(g,t)?' ✓':'')+'</i>'}).join('')+'</div></div>'}).join('')+'</div>'}
 var HEAD=['','Wer soll das Werk führen?','Was läuft zwischen Kenji und Jessica schief?','Wo soll das Werk in zwölf Monaten stehen?'];
-function show(){document.querySelectorAll('#b header [data-v]').forEach(function(x){x.setAttribute('role','tab');x.setAttribute('aria-selected',+x.dataset.v===view)});$('gz').textContent=N;
+function show(){document.querySelectorAll('#b header [data-v]').forEach(function(x){x.setAttribute('role','tab');x.setAttribute('aria-selected',+x.dataset.v===view)});$('gz').textContent=N;fuss();$('pkt').setAttribute('aria-pressed',view===4);
 if(!view){if(!$('qr')){$b.innerHTML='<div class="start"><div><div id="qr"></div><p id="url"></p></div><div><h2>Scannt den Code und wählt eure Gruppe</h2><p style="margin:.6em 0 0;font-size:1.1em">Drei Aufträge, 40 Minuten. Sendet jeden Auftrag ab, sobald ihr fertig seid.</p><div id="st"></div></div></div>';$('url').textContent=link.replace(/^https?:\/\//,'');
 try{new QRCode($('qr'),{text:link,width:600,height:600,correctLevel:QRCode.CorrectLevel.M});$('qr').removeAttribute('title')}catch(e){}}
 $('st').innerHTML=tiles();return}
-var o=open[view],n=got(view).length,key=view+'-'+sub[view],erst=o&&n&&!seen[key],f=document.activeElement&&document.activeElement.id==='rev';if(o&&n)seen[key]=1;
-$b.innerHTML='<div class="top"><h2>'+HEAD[view]+'</h2><button class="btn'+(o?'':' p')+'" id="rev">'+(o?'Antworten verdecken':'Antworten zeigen')+'</button></div><div class="sub">'+(o?SUBS[view].map(function(t,i){return '<button data-s="'+i+'" aria-selected="'+(i===sub[view])+'">'+t+'</button>'}).join(''):'')+'<span>'+n+' von '+N+' Gruppen haben gesendet.</span></div><div class="page '+(o?'':'shut')+(erst?' flip':'')+'" style="flex:1;min-height:0;display:flex;flex-direction:column;--d:'+(.8/Math.max(1,N-1)).toFixed(3)+'s">'+[0,v1,v2,v3][view]()+'</div>';
-fit();if(f)$('rev').focus();
+if(view===4){var ab=document.activeElement&&document.activeElement.dataset.b?document.activeElement.dataset:null;$b.innerHTML=punkte();if(ab){ab=$b.querySelector('[data-b="'+ab.b+'"][data-d="'+ab.d+'"]');if(ab)ab.focus()}return}
+var o=open[view],n=got(view).length,key=view+'-'+sub[view],erst=o&&n&&!seen[key],f=document.activeElement&&/^(rev|vorb)$/.test(document.activeElement.id)&&document.activeElement.id;if(o&&n)seen[key]=1;
+$b.innerHTML='<div class="top"><h2>'+HEAD[view]+'</h2><div>'+(o&&L?'<button class="btn'+(vor[view]?'':' p')+'" id="vorb">'+(vor[view]?'Vorschlag ausblenden':'Unser Vorschlag')+'</button> ':'')+'<button class="btn'+(o?'':' p')+'" id="rev">'+(o?'Antworten verdecken':'Antworten zeigen')+'</button></div></div><div class="sub">'+(o?SUBS[view].map(function(t,i){return '<button data-s="'+i+'" aria-selected="'+(i===sub[view])+'">'+t+'</button>'}).join(''):'')+'<span>'+n+' von '+N+' Gruppen haben gesendet.</span></div><div class="page '+(o?'':'shut')+(erst?' flip':'')+'" style="flex:1;min-height:0;display:flex;flex-direction:column;--d:'+(.8/Math.max(1,N-1)).toFixed(3)+'s">'+[0,v1,v2,v3][view]()+'</div>';
+fit();if(f)($(f)||$('rev')).focus();
 // Während des Aufdeckens nicht neu zeichnen, sonst reißt die Bewegung ab
 if(erst)busy=Date.now()+1900}
 function turn(v,s){view=v;if(s!==undefined)sub[v]=s;busy=0;show()}
 document.querySelector('#b header').addEventListener('click',function(e){var v=e.target.dataset.v;if(v!==undefined)turn(+v)});
-$b.addEventListener('click',function(e){if(e.target.id==='rev'){open[view]=!open[view];sub[view]=0;Object.keys(seen).forEach(function(k){if(+k[0]===view)delete seen[k]});Object.keys(old).forEach(function(k){if(k[0]==='k')delete old[k]});turn(view)}else if(e.target.dataset.s!==undefined)turn(view,+e.target.dataset.s)});
+$b.addEventListener('click',function(e){if(e.target.id==='pzu')turn(davor);else if(e.target.dataset.b){var bg=e.target.dataset.b;bon[bg]=Math.max(0,Math.min(10,(bon[bg]||0)+ +e.target.dataset.d));merkB();show()}else if(e.target.id==='vorb'){vor[view]=!vor[view];turn(view)}else if(e.target.id==='rev'){vor[view]=false;open[view]=!open[view];sub[view]=0;Object.keys(seen).forEach(function(k){if(+k[0]===view)delete seen[k]});Object.keys(old).forEach(function(k){if(k[0]==='k')delete old[k]});turn(view)}else if(e.target.dataset.s!==undefined)turn(view,+e.target.dataset.s)});
 // Pfeiltasten: erst durch die Unteransichten eines aufgedeckten Auftrags, dann zum nächsten Auftrag
 document.addEventListener('keydown',function(e){if(/INPUT|TEXTAREA/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey)return;var d={ArrowRight:1,PageDown:1,ArrowLeft:-1,PageUp:-1}[e.key];if(!d)return;e.preventDefault();
 var s=sub[view]+d;if(open[view]&&s>=0&&s<SUBS[view].length)return turn(view,s);var v=view+d;if(v<0||v>3)return;turn(v,open[v]&&d<0?SUBS[v].length-1:0)});
@@ -752,7 +799,7 @@ $('gm').onclick=function(){setN(-1)};$('gp').onclick=function(){setN(1)};
 // Neue Runde: erst nachfragen, dann Antworten löschen, Uhr auf 40 Minuten, zurück zum QR-Code
 var armed=0,armT=0;function frisch(t,ms){var b=$('fresh');b.textContent=t;b.className=ms?'warn':'';clearTimeout(armT);if(ms)armT=setTimeout(function(){armed=0;frisch('Neue Runde')},ms)}
 $('fresh').onclick=function(){var d=Date.now()-armed;if(!armed){armed=Date.now();frisch('Alle Antworten löschen und Uhr zurücksetzen?',6000);return}
-if(d<500)return;armed=0;frisch('Lösche …',25000);post({reset:1}).then(function(){take({reset:1});uhr0();turn(0,0);frisch('Neue Runde ist bereit ✓',3000)},function(){frisch('Keine Verbindung, nichts gelöscht',5000)})};
+if(d<500)return;armed=0;frisch('Lösche …',25000);post({reset:1}).then(function(){take({reset:1});vor={};bon={};merkB();uhr0();turn(0,0);frisch('Neue Runde ist bereit ✓',3000)},function(){frisch('Keine Verbindung, nichts gelöscht',5000)})};
 $('handgo').onclick=function(){var i=$('hand'),m=i.value.match(/TNC#([A-Za-z0-9+\/=\s]+)#/);try{var o=JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/\s/g,''))))),mine=S;if(!o.gn)throw 0;S=o;try{[1,2,3].forEach(function(n){if(filled(n))take({g:o.gn,t:n,d:load(n)})})}finally{S=mine}i.value='';show()}catch(e){i.value='';i.placeholder='Code oder Gruppennummer fehlt'}};
 // Die Uhr läuft nach einem Neuladen weiter
 var left=2400,end=0,TK='tnc-uhr'+(RAUM&&'-'+RAUM);try{var u=JSON.parse(localStorage.getItem(TK));if(u&&Date.now()-u.t<72e5){left=Math.max(0,Math.min(2400,+u.l||0));end=+u.e||0}}catch(e){}
