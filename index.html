@@ -350,11 +350,17 @@ section{padding:22px 16px 24px}.story{margin-left:-16px;margin-right:-16px}
 .card .k{background:#1f1f22;box-shadow:inset 0 2px 0 rgba(255,255,255,.35),inset 0 0 0 1px rgba(255,255,255,.14),0 10px 26px rgba(0,0,0,.2)}
 .card.no .k,.card.leer .f{background:rgba(255,255,255,.55);border:0;box-shadow:var(--kante)}
 .tile{border:0;border-radius:1em;background:rgba(255,255,255,.88);box-shadow:var(--kante)}.tile i{border-radius:.8em;background:#e4e4e8}
+.tile:not(.in){background:rgba(255,255,255,.45);box-shadow:none}.tile:not(.in) b{color:var(--mute)}
+.tile.in{position:relative;box-shadow:inset 0 0 0 .14em var(--ink),var(--kante)}.tile.in span{color:var(--ink)}
+.tile.in::after{content:"";position:absolute;top:.95em;right:.9em;width:.75em;height:.75em;border-radius:50%;background:#EB0A1E}
 .gb{border-radius:.7em;padding:.1em .6em}.pg{border-radius:.75em;padding:.12em .65em}
 
 #qr{background:#fff;padding:1.1em;border-radius:1.2em;box-shadow:var(--kante)}
 .mass{background:rgba(255,255,255,.92);border-radius:.95em;box-shadow:var(--kante);padding:.5em .9em .2em}
 #b .foot button{border-radius:15px;background:rgba(255,255,255,.6)}
+
+#b #tz{align-self:center;margin:0 .5em 0 .3em;padding:.4em 1em;font-size:.8em;border:1px solid #8a8a8a;background:#fff}#b #tz:disabled{opacity:.35;cursor:default}
+#b .foot button.warn{background:var(--ink);color:#fff;border-color:var(--ink);font-weight:bold}
 @media(max-width:900px){.beamer #b{height:auto;min-height:100vh;overflow:visible}.start,.strat,.dimh{grid-template-columns:1fr}#b header{overflow-x:auto}#b .top,#b .sub{flex-wrap:wrap;height:auto}.cards{--cols:1!important;grid-auto-rows:minmax(12em,auto)}.staff{min-height:28em;overflow-x:auto}#b .mx{height:24em}}
 @media(prefers-reduced-motion:reduce){.neu,.flip .in,.flip .dot,.flip .bar{animation:none!important}}
 @media print{
@@ -369,7 +375,7 @@ nav,.btn,.say,#merge,.todo,.snav,.dtabs,.cnt{display:none!important}
 <body>
 <script>if(new URLSearchParams(location.search).has("beamer"))document.body.className="beamer"</script>
 <div id="b">
-<header role="tablist"><button data-v="0">Start</button><button data-v="1">1 Besetzung</button><button data-v="2">2 Konflikt</button><button data-v="3">3 Strategie</button><button id="time" title="Klick: Start oder Pause. Doppelklick: zurück auf 40 Minuten">40:00</button></header>
+<header role="tablist"><button data-v="0">Start</button><button data-v="1">1 Besetzung</button><button data-v="2">2 Konflikt</button><button data-v="3">3 Strategie</button><button id="time" title="Start">40:00</button><button id="tz">Zurücksetzen</button></header>
 <div class="v" id="bv"></div>
 <div class="foot"><span id="net">Verbinde …</span>
 <span>Gruppen: <button id="gm" aria-label="Eine Gruppe weniger">−</button> <b id="gz"></b> <button id="gp" aria-label="Eine Gruppe mehr">+</button></span>
@@ -602,13 +608,15 @@ put(document.querySelector('[data-todo="'+n+'"]'),'<b>'+(n?(all&&s===2?'Fertig u
 var a=d.filter(Boolean).length,g=[1,2,3].filter(function(n){return sentState(n)===2}).length;$('n4').querySelector('small').textContent=g+'/3';
 document.querySelectorAll('#dtabs button').forEach(function(b,i){var ok=val('s'+i)&&val('d'+i);b.classList.toggle('sel',i===dim);b.setAttribute('aria-pressed',i===dim);b.querySelector('small').textContent=ok?'✓ ausgefüllt':val('s'+i)||val('d'+i)?'begonnen':'offen'});
 DIM.forEach(function(_,i){$('dim'+i).classList.toggle('on',i===dim);var m=val('s'+i).match(/^Szene ([1-4])$/);$('echo'+i).textContent=m?SC[m[1]-1]:''})}
-var marke;
-function go(n,noFocus){step=n;document.body.dataset.step=n;IDS.forEach(function(id,i){$(id).classList.toggle('on',i===n);if(i===n)$('n'+i).setAttribute('aria-current','step');else $('n'+i).removeAttribute('aria-current')});scrollTo(0,0);if(n===2)marke();if(!noFocus)$(IDS[n]).querySelector('h2').focus({preventScroll:true})}
+var marke,tipK='',tipT=0;
+// Nach einer Auswahl zählt ein zweiter Tipp innerhalb einer halben Sekunde als Doppeltipp, nicht als Abwählen
+document.addEventListener('change',function(e){var k=e.target.type==='radio'&&e.target.dataset.k;if(k){tipK=k;clearTimeout(tipT);tipT=setTimeout(function(){tipK=''},500)}});
+function go(n,noFocus){step=n;document.body.dataset.step=n;IDS.forEach(function(id,i){$(id).classList.toggle('on',i===n);if(i===n)$('n'+i).setAttribute('aria-current','step');else $('n'+i).removeAttribute('aria-current')});scrollTo(0,0);if(n===2)marke();melde();if(!noFocus)$(IDS[n]).querySelector('h2').focus({preventScroll:true})}
 function fromHash(first){var i=IDS.indexOf(location.hash.slice(1));go(i<0?0:i,first)}
 document.addEventListener('click',function(e){var t=e.target,a=t.closest('a[href^="#"]'),b=t.closest('button');
 if(a){var i=IDS.indexOf(a.hash.slice(1));if(i>=0){e.preventDefault();if(i!==step)history.pushState(null,'',a.hash);go(i)}return}
 // Noch einmal auf die gewählte Antwort tippen hebt sie wieder auf
-if(t.type==='radio'&&t.dataset.k&&S[t.dataset.k]===t.value){S[t.dataset.k]='';save();return}
+if(t.type==='radio'&&t.dataset.k){if(S[t.dataset.k]===t.value&&t.dataset.k!=='gn'&&t.dataset.k!==tipK){S[t.dataset.k]='';save()}return}
 if(!b)return;
 if(b.dataset.to){var z=$(b.dataset.to);if(z){z.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:b.dataset.to==='m'?'center':'start'});if(/INPUT|TEXTAREA/.test(z.tagName))z.focus({preventScroll:true})}}
 if(b.dataset.dim){dim=+b.dataset.dim;progress();if(b.classList.contains('dn'))$('dimbox').scrollIntoView()}
@@ -623,7 +631,7 @@ $('levsay').textContent=levs().length+' von 2 gewählt'+(levs().length===2?'. Zu
 $('way').innerHTML=S.goal?'<line x1="'+HEUTE.x+'%" y1="'+(100-HEUTE.y)+'%" x2="'+S.goal.x+'%" y2="'+(100-S.goal.y)+'%" stroke="#EB0A1E" stroke-width="3" stroke-dasharray="2 8" stroke-linecap="round"/>':'';
 $('pos').textContent=S.goal?'Euer Ziel: '+quad(S.goal)+'. '+move()+'.':'Noch kein Ziel gesetzt.';
 $('chk').textContent=check();sendState();progress();out()}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}draw()}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}draw();melde()}
 document.addEventListener('input',function(e){var k=e.target.dataset&&e.target.dataset.k;if(k){S[k]=e.target.value;save()}});
 $('lev').addEventListener('change',function(e){var a=levs().filter(function(v){return v!==e.target.value});if(e.target.checked&&a.length<2)a.push(e.target.value);S.lev=a.sort();save()});
 var M=$('m'),drag=null,moved=0,lim=function(v){return Math.max(7,Math.min(93,Math.round(v)))};
@@ -652,7 +660,15 @@ var DB=(window.DB_BASE||'https://script.google.com/macros/s/AKfycbxRDihg208xfDyS
 // Nach 20 Sekunden ohne Antwort abbrechen, damit im schwachen WLAN niemand vor „Sende …“ hängen bleibt
 function ruf(url,o){var a=new AbortController(),t=setTimeout(function(){a.abort()},20000);o=o||{};o.signal=a.signal;
 return fetch(url,o).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()}).then(function(j){clearTimeout(t);if(!j||j.ok!==1)throw new Error('abgelehnt');return j},function(e){clearTimeout(t);throw e})}
-function post(o){return ruf(DB,{method:'POST',body:JSON.stringify(o.reset?{raum:RAUM||'haupt',reset:1}:{raum:RAUM||'haupt',platz:'g'+o.g+'t'+o.t,d:JSON.stringify(o.d)})})}
+function post(o){return ruf(DB,{method:'POST',body:JSON.stringify(o.reset?{raum:RAUM||'haupt',reset:1}:o.geraet?{raum:RAUM||'haupt',geraet:o.geraet,g:o.g}:{raum:RAUM||'haupt',platz:'g'+o.g+'t'+o.t,d:JSON.stringify(o.d),w:GID})})}
+// Sobald eine Gruppe gewählt ist, meldet sich das Gerät einmal kurz, damit die Gruppe am Beamer als aktiv erscheint.
+// Die Kennung ist zufällig und sagt nichts über die Person. Ohne Netz versucht es das Gerät alle zehn Sekunden neu.
+var gem='',gemT=0,laeuft=0,GID='';try{GID=localStorage.getItem('tnc-geraet')||''}catch(e){}
+if(!/^[a-z0-9]{8}$/.test(GID)){GID='';while(GID.length<8)GID+='abcdefghijklmnopqrstuvwxyz0123456789'[Math.floor(Math.random()*36)];try{localStorage.setItem('tnc-geraet',GID)}catch(e){}}
+function melde(){var g=val('gn');if(BEAMER||laeuft||(g===gem&&(!g||Date.now()-gemT<6e4)))return;laeuft=1;
+setTimeout(function(){var h=val('gn');post({geraet:GID,g:+h}).then(function(j){runde(j);gem=h;gemT=Date.now();laeuft=0;if(val('gn')!==h)melde()},function(){setTimeout(function(){laeuft=0;melde()},10000)})},300)}
+// Hat der Beamer eine neue Runde begonnen, gelten alte Häkchen nicht mehr: Die Knöpfe laden wieder zum Senden ein
+function runde(j){if(typeof j.r!=='string'||S.runde===j.r)return;var n=S.sent&&Object.keys(S.sent).length;S.runde=j.r;if(n){S.sent={};[1,2,3].forEach(function(t){sag(t,filled(t)?'Am Beamer hat eine neue Runde begonnen. Sendet diesen Auftrag bitte noch einmal.':'')})}save()}
 function cut(k,n){return val(k).slice(0,n)}
 function load(n){
 if(n===1)return {m:POS.map(function(_,i){return val('m'+i)}),e:POS.map(function(_,i){return val('e'+i)}),w:cut('why',320)};
@@ -666,7 +682,7 @@ document.querySelectorAll('[data-send]').forEach(function(b){b.onclick=function(
 if(!g){sag(n,'Wählt zuerst im Schritt „Ausgangslage“ eure Gruppe aus.',1);var a=document.createElement('a');a.className='btn';a.href='#lage';a.textContent='Gruppe wählen';$('sent'+n).append(document.createElement('br'),a);return}
 if(!filled(n)){sag(n,'Hier ist noch nichts ausgefüllt.',1);return}
 b.disabled=true;b.textContent='Sende …';
-post({g:+g,t:n,d:d}).then(function(){if(!S.sent)S.sent={};S.sent[n]=g+JSON.stringify(d);sag(n,done()[n-1]?'Angekommen. Ihr könnt es später noch ändern und neu senden.':'Angekommen, aber noch nicht vollständig. Ergänzt den Rest und sendet noch einmal.')},
+post({g:+g,t:n,d:d}).then(function(j){runde(j);if(!S.sent)S.sent={};S.sent[n]=g+JSON.stringify(d);sag(n,done()[n-1]?'Angekommen. Ihr könnt es später noch ändern und neu senden.':'Angekommen, aber noch nicht vollständig. Ergänzt den Rest und sendet noch einmal.')},
 function(){sag(n,(navigator.onLine===false?'Kein Internet. Eure Eingaben sind gespeichert. ':'Das Senden hat nicht geklappt. ')+'Versucht es noch einmal oder nutzt im Schritt „Ergebnis“ den Knopf „Ergebnis kopieren“.',1)}).then(function(){b.disabled=false;save()})}});
 
 function startBeamer(){
@@ -683,7 +699,8 @@ if(t===1)return {m:arr(d.m,5,3).map(function(v){return GRP.indexOf(v)<0?'':v}),e
 if(t===2)return {s:arr(d.s,4,7).map(function(v){return /^Szene [1-4]$/.test(v)?v:''}),d:arr(d.d,4,240),r:arr(d.r,2,160)};
 var z=Array.isArray(d.z)&&isFinite(d.z[0])&&isFinite(d.z[1])&&d.z[0]!==null?[lim(+d.z[0]),lim(+d.z[1])]:null;
 return {z:z,l:(Array.isArray(d.l)?d.l:[]).filter(function(v){return /^[0-5]$/.test(v)}).slice(0,2),c:str(d.c,240)}}
-function take(o){if(!o||typeof o!=='object')return;if(o.reset){G={};open={};old={};seen={};return}
+var aktiv=[];
+function take(o){if(!o||typeof o!=='object')return;if(o.reset){G={};aktiv=[];open={};old={};seen={};return}
 var g=+o.g,t=+o.t;if(!(g>=1&&g<=8&&g%1===0&&t>=1&&t<=3&&t%1===0))return;if(!G[g])G[g]={};G[g][t]=clean(t,o.d);if(g>N)N=g}
 function all(){var a=[];for(var g=1;g<=N;g++)a.push(g);return a}
 function has(g,t){return !!(G[g]&&G[g][t])}
@@ -713,7 +730,7 @@ return '<div class="strat"><div class="mx"><div class="y">Globaler Wissenstransf
 function fit(){var t=[].slice.call($b.querySelectorAll('.txt'));if(!t.length)return;var em=parseFloat(getComputedStyle(document.body).fontSize),lo=em*.72,hi=em*1.6;
 function ok(px){t.forEach(function(e){e.style.fontSize=px+'px'});return t.every(function(e){return e.scrollHeight<=e.clientHeight+1})}
 if(!ok(hi)){if(!ok(lo))t.forEach(function(e){e.classList.add('lang')});else{for(var i=0;i<8;i++){var m=(lo+hi)/2;if(ok(m))lo=m;else hi=m}ok(lo)}}}
-function tiles(){return '<div class="tiles" style="--cols:'+(N<4?N:N<5?2:3)+'">'+all().map(function(g){var n=[1,2,3].filter(function(t){return has(g,t)}).length;return '<div class="tile'+(n?' in':'')+neu('t'+g,n)+'"><b>Gruppe '+g+'</b><span>'+(n?n+' von 3 gesendet':'noch nichts gesendet')+'</span><div>'+[1,2,3].map(function(t){return '<i class="'+(has(g,t)?'ok':'')+'">'+t+(has(g,t)?' ✓':'')+'</i>'}).join('')+'</div></div>'}).join('')+'</div>'}
+function tiles(){return '<div class="tiles" style="--cols:'+(N<4?N:N<5?2:3)+'">'+all().map(function(g){var n=[1,2,3].filter(function(t){return has(g,t)}).length,a=n||aktiv.indexOf(g)>=0;return '<div class="tile'+(a?' in':'')+neu('t'+g,n+(a?'a':''))+'"><b>Gruppe '+g+'</b><span>'+(n?n+' von 3 gesendet':a?'ist dabei':'noch nicht dabei')+'</span><div>'+[1,2,3].map(function(t){return '<i class="'+(has(g,t)?'ok':'')+'">'+t+(has(g,t)?' ✓':'')+'</i>'}).join('')+'</div></div>'}).join('')+'</div>'}
 var HEAD=['','Wer soll das Werk führen?','Was läuft zwischen Kenji und Jessica schief?','Wo soll das Werk in zwölf Monaten stehen?'];
 function show(){document.querySelectorAll('#b header [data-v]').forEach(function(x){x.setAttribute('role','tab');x.setAttribute('aria-selected',+x.dataset.v===view)});$('gz').textContent=N;
 if(!view){if(!$('qr')){$b.innerHTML='<div class="start"><div><div id="qr"></div><p id="url"></p></div><div><h2>Scannt den Code und wählt eure Gruppe</h2><p style="margin:.6em 0 0;font-size:1.1em">Drei Aufträge, 40 Minuten. Sendet jeden Auftrag ab, sobald ihr fertig seid.</p><div id="st"></div></div></div>';$('url').textContent=link.replace(/^https?:\/\//,'');
@@ -732,16 +749,27 @@ document.addEventListener('keydown',function(e){if(/INPUT|TEXTAREA/.test(e.targe
 var s=sub[view]+d;if(open[view]&&s>=0&&s<SUBS[view].length)return turn(view,s);var v=view+d;if(v<0||v>3)return;turn(v,open[v]&&d<0?SUBS[v].length-1:0)});
 function setN(d){N=Math.max(1,Math.min(8,N+d));try{localStorage.setItem('tnc-n',N)}catch(e){}show()}
 $('gm').onclick=function(){setN(-1)};$('gp').onclick=function(){setN(1)};
-var armed=0;$('fresh').onclick=function(){var b=this;if(Date.now()-armed<5000){armed=0;b.textContent='Neue Runde';take({reset:1});show();post({reset:1}).catch(function(){$('net').textContent='Neue Runde nur auf diesem Gerät, keine Verbindung.'})}else{armed=Date.now();b.textContent='Alle Antworten löschen?';setTimeout(function(){b.textContent='Neue Runde'},5000)}};
+// Neue Runde: erst nachfragen, dann Antworten löschen, Uhr auf 40 Minuten, zurück zum QR-Code
+var armed=0,armT=0;function frisch(t,ms){var b=$('fresh');b.textContent=t;b.className=ms?'warn':'';clearTimeout(armT);if(ms)armT=setTimeout(function(){armed=0;frisch('Neue Runde')},ms)}
+$('fresh').onclick=function(){var d=Date.now()-armed;if(!armed){armed=Date.now();frisch('Alle Antworten löschen und Uhr zurücksetzen?',6000);return}
+if(d<500)return;armed=0;frisch('Lösche …',25000);post({reset:1}).then(function(){take({reset:1});uhr0();turn(0,0);frisch('Neue Runde ist bereit ✓',3000)},function(){frisch('Keine Verbindung, nichts gelöscht',5000)})};
 $('handgo').onclick=function(){var i=$('hand'),m=i.value.match(/TNC#([A-Za-z0-9+\/=\s]+)#/);try{var o=JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/\s/g,''))))),mine=S;if(!o.gn)throw 0;S=o;try{[1,2,3].forEach(function(n){if(filled(n))take({g:o.gn,t:n,d:load(n)})})}finally{S=mine}i.value='';show()}catch(e){i.value='';i.placeholder='Code oder Gruppennummer fehlt'}};
 // Die Uhr läuft nach einem Neuladen weiter
 var left=2400,end=0,TK='tnc-uhr'+(RAUM&&'-'+RAUM);try{var u=JSON.parse(localStorage.getItem(TK));if(u&&Date.now()-u.t<72e5){left=Math.max(0,Math.min(2400,+u.l||0));end=+u.e||0}}catch(e){}
 function merk(){try{localStorage.setItem(TK,JSON.stringify({l:left,e:end,t:Date.now()}))}catch(e){}}
-function tick(){var s=end?Math.max(0,Math.round((end-Date.now())/1000)):left,c=$('time');c.textContent=Math.floor(s/60)+':'+('0'+s%60).slice(-2);if(end&&!s){end=0;left=0;merk()}c.className=(end?'run':'')+(s<=300?' last':'')}
-$('time').onclick=function(){if(end){left=Math.max(0,Math.round((end-Date.now())/1000));end=0}else if(left)end=Date.now()+left*1000;merk();tick()};$('time').ondblclick=function(){end=0;left=2400;merk();tick()};setInterval(tick,500);tick();
+function tick(){var s=end?Math.max(0,Math.round((end-Date.now())/1000)):left,c=$('time');c.textContent=Math.floor(s/60)+':'+('0'+s%60).slice(-2);if(end&&!s){end=0;left=0;merk()}c.className=(end?'run':'')+(s<=300?' last':'');c.title=end?'Pause':'Start';zknopf()}
+// Klick auf die Uhr: Start oder Pause. Daneben steht „Zurücksetzen“, das sich kurz rückgängig machen lässt.
+var weg=null,wegT=0;function zknopf(){$('tz').textContent=weg?'Rückgängig':'Zurücksetzen';$('tz').disabled=!weg&&!end&&left===2400}
+function uhr0(){end=0;left=2400;weg=null;clearTimeout(wegT);merk();tick()}
+$('time').onclick=function(){weg=null;if(end){left=Math.max(0,Math.round((end-Date.now())/1000));end=0}else{if(!left)left=2400;end=Date.now()+left*1000}merk();tick()};
+$('tz').onclick=function(){if(weg){end=weg.e;left=weg.l;weg=null;clearTimeout(wegT);merk();tick();return}
+var a={e:end,l:left};uhr0();weg=a;wegT=setTimeout(function(){weg=null;zknopf()},8000);zknopf()};
+setInterval(tick,250);tick();
+// Der Bildschirm soll während der 40 Minuten nicht ausgehen
+function wach(){if(navigator.wakeLock&&!document.hidden)navigator.wakeLock.request('screen').catch(function(){})}wach();
 var wait=0;function later(){clearTimeout(wait);wait=setTimeout(function(){if(Date.now()<busy)return later();show()},120)}
 var rs=0;addEventListener('resize',function(){clearTimeout(rs);rs=setTimeout(function(){if(view)show()},150)});
-// Der Beamer fragt alle drei Sekunden den ganzen Raum ab. So sind nach dem Neuladen alle Antworten wieder da.
+// Der Beamer fragt alle zwei Sekunden den ganzen Raum ab. So sind nach dem Neuladen alle Antworten wieder da.
 // Unverändertes wird übersprungen, damit nichts unnötig neu gezeichnet wird.
 var da={};
 function rein(k,v){var p=/^g([1-8])t([1-3])$/.exec(k),j=JSON.stringify(v);if(!p||da[k]===j)return 0;
@@ -749,7 +777,11 @@ if(!v){delete da[k];if(G[p[1]])delete G[p[1]][p[2]];return 1}
 da[k]=j;try{take({g:p[1],t:p[2],d:JSON.parse(v.d)})}catch(x){}return 1}
 function raum(v){var n=0,alt=Object.keys(da);if(!Object.keys(v).length){if(alt.length){da={};take({reset:1});n=1}return n}
 alt.forEach(function(k){if(!v[k])n+=rein(k,null)});Object.keys(v).forEach(function(k){n+=rein(k,v[k])});return n}
-(function frag(){ruf(DB+'?raum='+(RAUM||'haupt')+'&x='+Date.now()).then(function(j){$('net').textContent='● Live verbunden'+(RAUM?' (Raum '+RAUM+')':'');if(raum(j.a||{}))later()}).catch(function(){$('net').textContent='○ Verbindung unterbrochen, versuche es neu …'}).then(function(){setTimeout(frag,3000)})})();
+var fragT=0,fragt=0;
+function frag(){if(fragt)return;fragt=1;clearTimeout(fragT);ruf(DB+'?raum='+(RAUM||'haupt')+'&x='+Date.now()).then(function(j){$('net').textContent='● Live verbunden'+(RAUM?' (Raum '+RAUM+')':'');var n=raum(j.a||{}),d=(Array.isArray(j.da)?j.da:[]).filter(function(g){return g>=1&&g<=8&&g%1===0});if(String(d)!==String(aktiv)){d.forEach(function(g){if(aktiv.indexOf(g)<0&&g>N)N=g});aktiv=d;n=1}if(n)later()}).catch(function(){$('net').textContent='○ Verbindung unterbrochen, versuche es neu …'}).then(function(){fragt=0;fragT=setTimeout(frag,2000)})}
+frag();
+// Lag die Seite im Hintergrund, bremst der Browser. Beim Zurückkommen sofort nachfragen.
+document.addEventListener('visibilitychange',function(){if(!document.hidden){frag();wach();tick()}});addEventListener('online',frag);
 show()}
 
 if(Array.isArray(S.lev))S.lev=S.lev.filter(function(v){return /^[0-5]$/.test(v)}).slice(0,2);
